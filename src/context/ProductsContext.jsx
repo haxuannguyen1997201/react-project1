@@ -33,7 +33,7 @@ export function ProductsProvider({ children }) {
     return () => controller.abort()
   }, [reloadProducts])
 
-  async function onDeleteProduct(productId) {
+  const onDeleteProduct = useCallback(async (productId) => {
     const id = String(productId ?? '')
     if (id.length === 0) return
 
@@ -56,9 +56,9 @@ export function ProductsProvider({ children }) {
         return next
       })
     }
-  }
+  }, [])
 
-  function onConfirmDelete(product) {
+  const onConfirmDelete = useCallback((product) => {
     const id = String(product?.id ?? '')
     if (id.length === 0) return
 
@@ -67,7 +67,7 @@ export function ProductsProvider({ children }) {
     if (!confirmed) return
 
     onDeleteProduct(id)
-  }
+  }, [onDeleteProduct])
 
   return (
     <ProductsContext.Provider
