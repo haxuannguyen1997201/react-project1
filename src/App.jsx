@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import ProductPage from './product_page/ProductPage.jsx'
 // import EditProductScreen from './edit/EditProductScreen.jsx'
@@ -12,6 +12,7 @@ function App() {
     <ProductsProvider>
       <div className="App">
         <Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
           <Route path="/" element={<ProductPage />} />
           <Route path="/add" element={<AddProductScreen />} />
           <Route path="/detail/:productId" element={<ProductDetailScreen />} />

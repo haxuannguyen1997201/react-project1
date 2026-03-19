@@ -1,4 +1,4 @@
-const PRODUCTS_API_URL = 'https://5e60c164cbbe0600146cbd19.mockapi.io/products'
+const PRODUCTS_API_URL = import.meta.env.VITE_API_URL
 
 export async function fetchProducts({ signal } = {}) {
   const response = await fetch(PRODUCTS_API_URL, { method: 'GET', signal })
