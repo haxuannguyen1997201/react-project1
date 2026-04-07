@@ -22,8 +22,6 @@ export default function ProductDetailScreen() {
   const [submitError, setSubmitError] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const defaultValues = useMemo(() => createDefaultProductFormValues(), [])
-
   const {
     register,
     handleSubmit,
@@ -31,7 +29,7 @@ export default function ProductDetailScreen() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(productFormSchema),
-    defaultValues,
+    defaultValues: createDefaultProductFormValues(),
     mode: 'onSubmit',
   })
 

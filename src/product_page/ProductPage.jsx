@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Component, Suspense, use, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProducts } from '../context/useProducts.js'
 import '../App.css'
@@ -17,13 +17,27 @@ function toShopProduct(apiProduct) {
   }
 }
 
-export default function ProductPage() {
-  const { rawData, isLoading, error, deleteError, deletingIds, onConfirmDelete } = useProducts()
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
 
-  const [search, setSearch] = useState('')
-  const [selectedColors, setSelectedColors] = useState(() => new Set())
-  const [sortKey, setSortKey] = useState('createdAt')
-  const [sortDir, setSortDir] = useState('desc')
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  render() {
+    if (this.state.error) {
+      return <p className="shopStatus shopStatusError">Failed to load products.</p>
+    }
+    return this.props.children
+  }
+}
+
+function ProductContent({ search, selectedColors, onToggleColor, sortKey, sortDir, onSort }) {
+  const { productsPromise, deleteError, deletingIds, onConfirmDelete } = useProducts()
+  const rawData = use(productsPromise)
 
   const products = useMemo(() => rawData.map(toShopProduct), [rawData])
 
@@ -40,7 +54,6 @@ export default function ProductPage() {
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase()
     const hasColorFilter = selectedColors.size > 0
-
     return products.filter((p) => {
       const matchesSearch = query.length === 0 || p.name.toLowerCase().includes(query)
       const matchesColor = !hasColorFilter || selectedColors.has(p.color)
@@ -67,6 +80,32 @@ export default function ProductPage() {
       return 0
     })
   }, [visibleProducts, sortKey, sortDir])
+
+  return (
+    <>
+      {deleteError && <p className="shopStatus shopStatusError">Failed to delete product.</p>}
+      <div className="shopLayout">
+        <main className="shopMain">
+          <ProductTable
+            sortedProducts={sortedProducts}
+            deletingIds={deletingIds}
+            onConfirmDelete={onConfirmDelete}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={onSort}
+          />
+        </main>
+        <FilterView colorOptions={colorOptions} selectedColors={selectedColors} onToggleColor={onToggleColor} />
+      </div>
+    </>
+  )
+}
+
+export default function ProductPage() {
+  const [search, setSearch] = useState('')
+  const [selectedColors, setSelectedColors] = useState(() => new Set())
+  const [sortKey, setSortKey] = useState('createdAt')
+  const [sortDir, setSortDir] = useState('desc')
 
   function onToggleColor(color) {
     setSelectedColors((prev) => {
@@ -97,45 +136,37 @@ export default function ProductPage() {
         <h1 className="shopTitle">Shop</h1>
       </div>
 
-      <div className="shopLayout">
-        <main className="shopMain">
-          <div className="shopToolbar">
-            <label className="shopSearch">
-              <span className="shopSearchLabel">Search:</span>
-              <input
-                className="shopSearchInput"
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products..."
-              />
-            </label>
-            <button type="button" className="shopReset" onClick={onReset}>
-              Reset
-            </button>
-            <Link to="/add" className="primaryButton shopAddButton">
-              Add product
-            </Link>
-          </div>
-
-          {isLoading && <p className="shopStatus">Loading...</p>}
-          {error && <p className="shopStatus shopStatusError">Failed to load products.</p>}
-          {deleteError && <p className="shopStatus shopStatusError">Failed to delete product.</p>}
-
-          {!isLoading && !error && (
-            <ProductTable
-              sortedProducts={sortedProducts}
-              deletingIds={deletingIds}
-              onConfirmDelete={onConfirmDelete}
-              sortKey={sortKey}
-              sortDir={sortDir}
-              onSort={onSort}
-            />
-          )}
-        </main>
-
-        <FilterView colorOptions={colorOptions} selectedColors={selectedColors} onToggleColor={onToggleColor} />
+      <div className="shopToolbar">
+        <label className="shopSearch">
+          <span className="shopSearchLabel">Search:</span>
+          <input
+            className="shopSearchInput"
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search products..."
+          />
+        </label>
+        <button type="button" className="shopReset" onClick={onReset}>
+          Reset
+        </button>
+        <Link to="/add" className="primaryButton shopAddButton">
+          Add product
+        </Link>
       </div>
+
+      <ErrorBoundary>
+        <Suspense fallback={<p className="shopStatus">Loading...</p>}>
+          <ProductContent
+            search={search}
+            selectedColors={selectedColors}
+            onToggleColor={onToggleColor}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={onSort}
+          />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   )
 }
