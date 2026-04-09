@@ -1,6 +1,8 @@
-import { Component, Suspense, use, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
 import { useProducts } from '../context/useProducts.js'
+import { fetchProductsThunk } from '../store/productsSlice.js'
 import '../App.css'
 import FilterView from '../component/FilterView.jsx'
 import ProductTable from '../component/ProductTable.jsx'
@@ -17,27 +19,13 @@ function toShopProduct(apiProduct) {
   }
 }
 
-class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props)
-    this.state = { error: null }
-  }
-
-  static getDerivedStateFromError(error) {
-    return { error }
-  }
-
-  render() {
-    if (this.state.error) {
-      return <p className="shopStatus shopStatusError">Failed to load products.</p>
-    }
-    return this.props.children
-  }
-}
-
 function ProductContent({ search, selectedColors, onToggleColor, sortKey, sortDir, onSort }) {
-  const { productsPromise, deleteError, deletingIds, onConfirmDelete } = useProducts()
-  const rawData = use(productsPromise)
+  const dispatch = useDispatch()
+  const { items: rawData, status, error, deleteError, deletingIds, onConfirmDelete } = useProducts()
+
+  useEffect(() => {
+    dispatch(fetchProductsThunk())
+  }, [dispatch])
 
   const products = useMemo(() => rawData.map(toShopProduct), [rawData])
 
@@ -80,6 +68,14 @@ function ProductContent({ search, selectedColors, onToggleColor, sortKey, sortDi
       return 0
     })
   }, [visibleProducts, sortKey, sortDir])
+
+  if (status === 'loading' && rawData.length === 0) {
+    return <p className="shopStatus">Loading...</p>
+  }
+
+  if (status === 'failed') {
+    return <p className="shopStatus shopStatusError">Failed to load products. {error}</p>
+  }
 
   return (
     <>
@@ -155,18 +151,14 @@ export default function ProductPage() {
         </Link>
       </div>
 
-      <ErrorBoundary>
-        <Suspense fallback={<p className="shopStatus">Loading...</p>}>
-          <ProductContent
-            search={search}
-            selectedColors={selectedColors}
-            onToggleColor={onToggleColor}
-            sortKey={sortKey}
-            sortDir={sortDir}
-            onSort={onSort}
-          />
-        </Suspense>
-      </ErrorBoundary>
+      <ProductContent
+        search={search}
+        selectedColors={selectedColors}
+        onToggleColor={onToggleColor}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={onSort}
+      />
     </div>
   )
 }

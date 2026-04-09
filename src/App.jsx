@@ -1,15 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { Provider } from 'react-redux'
+import { store } from './store/index.js'
 import './App.css'
 import ProductPage from './product_page/ProductPage.jsx'
 // import EditProductScreen from './edit/EditProductScreen.jsx'
 import ProductDetailScreen from './detail/ProductDetailScreen.jsx'
 import AddProductScreen from './add/AddProductScreen.jsx'
-import { ProductsProvider } from './context/ProductsContext.jsx'
 
 
 function App() {
   return (
-    <ProductsProvider>
+    <Provider store={store}>
       <div className="App">
         <Routes>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -18,7 +19,7 @@ function App() {
           <Route path="/detail/:productId" element={<ProductDetailScreen />} />
         </Routes>
       </div>
-    </ProductsProvider>
+    </Provider>
   )
 }
 

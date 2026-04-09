@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -16,10 +16,9 @@ export default function ProductDetailScreen() {
   const navigate = useNavigate()
   const params = useParams()
   const productId = String(params.productId ?? '')
-  const { reloadProducts } = useProducts()
+  const { onUpdateProduct, reloadProducts } = useProducts()
 
   const [loadError, setLoadError] = useState(null)
-  const [submitError, setSubmitError] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
 
   const {
@@ -61,15 +60,18 @@ export default function ProductDetailScreen() {
   }, [productId, reset])
 
   async function onSubmit(values) {
-    setSubmitError(null)
-
-    try {
-      await updateProduct(productId, formValuesToApiPayload(values))
-      await reloadProducts()
-      navigate('/')
-    } catch (err) {
-      setSubmitError(err)
-    }
+    const payload = formValuesToApiPayload(values)
+    onUpdateProduct(productId, payload)
+    reloadProducts()
+    navigate('/')
+    // setSubmitError(null)
+    // try {
+    //   await updateProduct(productId, formValuesToApiPayload(values))
+    //   await reloadProducts()
+    //   navigate('/')
+    // } catch (err) {
+    //   setSubmitError(err)
+    // }
   }
 
   function goBack() {
@@ -92,7 +94,7 @@ export default function ProductDetailScreen() {
       submitDisabled={productId.length === 0}
       isLoading={isLoading}
       loadError={loadError}
-      submitError={submitError}
+      submitError={updateProduct.state?.error}
       submitErrorMessage="Failed to edit product."
       tips={<p className="shopStatus">Edit and click &quot;Edit product&quot; to save.</p>}
     />
