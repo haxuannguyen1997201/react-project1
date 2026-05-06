@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 function formatDDMMYYYY(value) {
@@ -17,36 +18,72 @@ function formatGBP(amount) {
   return `£${numberAmount.toFixed(2)}`
 }
 
-export default function ProductTable({ sortedProducts, deletingIds, onConfirmDelete, sortKey, sortDir, onSort }) {
-  const navigate = useNavigate()
+function SortableHeader({ label, sortKey, currentSortKey, sortDir, onSort, className }) {
+  const icon = currentSortKey !== sortKey ? ' ↕' : sortDir === 'asc' ? ' ↑' : ' ↓'
+  return (
+    <th className={className}>
+      <button type="button" className="sortableHeader" onClick={() => onSort(sortKey)}>
+        {label}{icon}
+      </button>
+    </th>
+  )
+}
 
-  function sortIcon(key) {
-    if (sortKey !== key) return ' ↕'
-    return sortDir === 'asc' ? ' ↑' : ' ↓'
+function ProductRow({ product, deletingIds, onConfirmDelete }) {
+  const navigate = useNavigate()
+  const id = String(product.id ?? '')
+  const isDeleting = deletingIds.has(id)
+
+  function goToDetail() {
+    if (id.length > 0) navigate(`/detail/${encodeURIComponent(id)}`)
   }
 
+  return (
+    <tr
+      className="shopRowClickable"
+      tabIndex={0}
+      role="link"
+      onClick={goToDetail}
+      onKeyDown={(e) => { if (e.key === 'Enter') goToDetail() }}
+    >
+      <td>
+        <div className="productThumbWrap">
+          {product.image ? (
+            <img className="productThumb" src={product.image} alt={product.name} loading="lazy" />
+          ) : (
+            <div className="productThumbFallback" aria-hidden="true" />
+          )}
+        </div>
+      </td>
+      <td className="productName">{product.name}</td>
+      <td className="productSummary">{product.summary}</td>
+      <td className="productCreated">{formatDDMMYYYY(product.createdAt)}</td>
+      <td className="productPrice">{formatGBP(product.price)}</td>
+      <td className="productBuy">
+        <button
+          type="button"
+          className="deleteProduct"
+          onClick={(e) => { e.stopPropagation(); onConfirmDelete(product) }}
+          disabled={isDeleting}
+        >
+          {isDeleting ? 'Deleting...' : 'Delete'}
+        </button>
+      </td>
+    </tr>
+  )
+}
+
+export default memo(function ProductTable({ sortedProducts, deletingIds, onConfirmDelete, sortKey, sortDir, onSort }) {
   return (
     <div className="shopTableWrap">
       <table className="shopTable">
         <thead>
           <tr>
             <th className="colImage">Image</th>
-            <th>
-              <button type="button" className="sortableHeader" onClick={() => onSort('name')}>
-                Name{sortIcon('name')}
-              </button>
-            </th>
+            <SortableHeader label="Name" sortKey="name" currentSortKey={sortKey} sortDir={sortDir} onSort={onSort} />
             <th className="colSummary">Summary</th>
-            <th className="colCreated">
-              <button type="button" className="sortableHeader" onClick={() => onSort('createdAt')}>
-                Created{sortIcon('createdAt')}
-              </button>
-            </th>
-            <th className="colPrice">
-              <button type="button" className="sortableHeader" onClick={() => onSort('price')}>
-                Price{sortIcon('price')}
-              </button>
-            </th>
+            <SortableHeader label="Created" sortKey="createdAt" currentSortKey={sortKey} sortDir={sortDir} onSort={onSort} className="colCreated" />
+            <SortableHeader label="Price" sortKey="price" currentSortKey={sortKey} sortDir={sortDir} onSort={onSort} className="colPrice" />
             <th className="colBuy">Action</th>
           </tr>
         </thead>
@@ -59,53 +96,16 @@ export default function ProductTable({ sortedProducts, deletingIds, onConfirmDel
             </tr>
           ) : (
             sortedProducts.map((product) => (
-              <tr
+              <ProductRow
                 key={product.id}
-                className="shopRowClickable"
-                tabIndex={0}
-                role="link"
-                onClick={() => {
-                  const id = String(product.id ?? '')
-                  if (id.length > 0) navigate(`/detail/${encodeURIComponent(id)}`)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const id = String(product.id ?? '')
-                    if (id.length > 0) navigate(`/detail/${encodeURIComponent(id)}`)
-                  }
-                }}
-              >
-                <td>
-                  <div className="productThumbWrap">
-                    {product.image ? (
-                      <img className="productThumb" src={product.image} alt={product.name} loading="lazy" />
-                    ) : (
-                      <div className="productThumbFallback" aria-hidden="true" />
-                    )}
-                  </div>
-                </td>
-                <td className="productName">{product.name}</td>
-                <td className="productSummary">{product.summary}</td>
-                <td className="productCreated">{formatDDMMYYYY(product.createdAt)}</td>
-                <td className="productPrice">{formatGBP(product.price)}</td>
-                <td className="productBuy">
-                  <button
-                    type="button"
-                    className="deleteProduct"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onConfirmDelete(product)
-                    }}
-                    disabled={deletingIds.has(String(product.id ?? ''))}
-                  >
-                    {deletingIds.has(String(product.id ?? '')) ? 'Deleting...' : 'Delete'}
-                  </button>
-                </td>
-              </tr>
+                product={product}
+                deletingIds={deletingIds}
+                onConfirmDelete={onConfirmDelete}
+              />
             ))
           )}
         </tbody>
       </table>
     </div>
   )
-}
+})

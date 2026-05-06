@@ -1,4 +1,4 @@
-const PRODUCTS_API_URL = import.meta.env.VITE_API_URL
+const PRODUCTS_API_URL = `${import.meta.env.VITE_API_URL}/products`
 
 export async function fetchProducts({ signal } = {}) {
   const response = await fetch(PRODUCTS_API_URL, { method: 'GET', signal })

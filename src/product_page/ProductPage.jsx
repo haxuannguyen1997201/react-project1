@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useProducts } from '../context/useProducts.js'
 import '../App.css'
 import FilterView from '../component/FilterView.jsx'
 import ProductTable from '../component/ProductTable.jsx'
+import Toolbar from '../component/Toolbar.jsx'
 
 function toShopProduct(apiProduct) {
   return {
@@ -18,7 +19,17 @@ function toShopProduct(apiProduct) {
 }
 
 export default function ProductPage() {
+  const navigate = useNavigate()
   const { rawData, isLoading, error, deleteError, deletingIds, onConfirmDelete } = useProducts()
+
+  const currentUser = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem('auth_user')) } catch { return null }
+  }, [])
+
+  function handleLogout() {
+    localStorage.removeItem('auth_user')
+    navigate('/login')
+  }
 
   const [search, setSearch] = useState('')
   const [selectedColors, setSelectedColors] = useState(() => new Set())
@@ -37,19 +48,17 @@ export default function ProductPage() {
       .sort((a, b) => b.count - a.count || a.color.localeCompare(b.color))
   }, [products])
 
-  const visibleProducts = useMemo(() => {
+  const sortedProducts = useMemo(() => {
     const query = search.trim().toLowerCase()
     const hasColorFilter = selectedColors.size > 0
 
-    return products.filter((p) => {
+    const filtered = products.filter((p) => {
       const matchesSearch = query.length === 0 || p.name.toLowerCase().includes(query)
       const matchesColor = !hasColorFilter || selectedColors.has(p.color)
       return matchesSearch && matchesColor
     })
-  }, [products, search, selectedColors])
 
-  const sortedProducts = useMemo(() => {
-    return [...visibleProducts].sort((a, b) => {
+    return filtered.sort((a, b) => {
       let aVal = a[sortKey]
       let bVal = b[sortKey]
       if (sortKey === 'createdAt') {
@@ -66,57 +75,50 @@ export default function ProductPage() {
       if (aVal > bVal) return sortDir === 'asc' ? 1 : -1
       return 0
     })
-  }, [visibleProducts, sortKey, sortDir])
+  }, [products, search, selectedColors, sortKey, sortDir])
 
-  function onToggleColor(color) {
+  const onToggleColor = useCallback((color) => {
     setSelectedColors((prev) => {
       const next = new Set(prev)
       if (next.has(color)) next.delete(color)
       else next.add(color)
       return next
     })
-  }
+  }, [])
 
-  function onReset() {
+  const onReset = useCallback(() => {
     setSearch('')
     setSelectedColors(new Set())
-  }
+  }, [])
 
-  function onSort(key) {
-    if (sortKey === key) {
-      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortKey(key)
+  const onSort = useCallback((key) => {
+    setSortKey((prevKey) => {
+      if (prevKey === key) {
+        setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+        return prevKey
+      }
       setSortDir(key === 'createdAt' ? 'desc' : 'asc')
-    }
-  }
+      return key
+    })
+  }, [])
 
   return (
     <div className="shopPage">
       <div className="shopHeader">
-        <h1 className="shopTitle">Shop</h1>
+        <div className="shopHeaderRow">
+          <h1 className="shopTitle">Shop</h1>
+          <div className="shopHeaderActions">
+            {currentUser && <span className="userLabel">{currentUser.name ?? currentUser.username}</span>}
+            <button type="button" className="logoutLabel" onClick={handleLogout}>
+              Logout
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="shopLayout">
         <main className="shopMain">
-          <div className="shopToolbar">
-            <label className="shopSearch">
-              <span className="shopSearchLabel">Search:</span>
-              <input
-                className="shopSearchInput"
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search products..."
-              />
-            </label>
-            <button type="button" className="shopReset" onClick={onReset}>
-              Reset
-            </button>
-            <Link to="/add" className="primaryButton shopAddButton">
-              Add product
-            </Link>
-          </div>
+          <Toolbar search={search} onSearchChange={setSearch} onReset={onReset} />
 
           {isLoading && <p className="shopStatus">Loading...</p>}
           {error && <p className="shopStatus shopStatusError">Failed to load products.</p>}

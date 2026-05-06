@@ -1,3 +1,6 @@
+import FormField from './FormField.jsx'
+import FormActions from './FormActions.jsx'
+
 /**
  * Shared form UI used by AddProductScreen and ProductDetailScreen.
  *
@@ -31,6 +34,8 @@ export default function ProductForm({
   submitErrorMessage = 'Something went wrong.',
   tips,
 }) {
+  const disabled = isLoading || isSubmitting
+
   return (
     <div className="shopPage">
       <div className="shopHeader">
@@ -53,89 +58,69 @@ export default function ProductForm({
             {!loadError && (
               <form className="productForm" onSubmit={onFormSubmit} noValidate>
                 <div className="formGrid">
-                  <label className="formField">
-                    <span className="formLabel">Name</span>
+                  <FormField label="Name" error={errors.name?.message}>
                     <input
                       className="formInput"
                       type="text"
-                      {...register('name')}
                       placeholder="Product name"
-                      disabled={isLoading || isSubmitting}
+                      disabled={disabled}
+                      {...register('name')}
                     />
-                    {errors.name && <span className="formError">{errors.name.message}</span>}
-                  </label>
+                  </FormField>
 
-                  <label className="formField">
-                    <span className="formLabel">Price (£)</span>
+                  <FormField label="Price (£)" error={errors.price?.message}>
                     <input
                       className="formInput"
                       type="number"
                       step="0.01"
                       min="0"
+                      disabled={disabled}
                       {...register('price')}
-                      disabled={isLoading || isSubmitting}
                     />
-                    {errors.price && <span className="formError">{errors.price.message}</span>}
-                  </label>
+                  </FormField>
 
-                  <label className="formField">
-                    <span className="formLabel">Color</span>
+                  <FormField label="Color" error={errors.color?.message}>
                     <input
                       className="formInput"
                       type="text"
-                      {...register('color')}
                       placeholder="e.g. Red"
-                      disabled={isLoading || isSubmitting}
+                      disabled={disabled}
+                      {...register('color')}
                     />
-                    {errors.color && <span className="formError">{errors.color.message}</span>}
-                  </label>
+                  </FormField>
 
-                  <label className="formField formFieldWide">
-                    <span className="formLabel">Image URL</span>
+                  <FormField label="Image URL" error={errors.image?.message} className="formFieldWide">
                     <input
                       className="formInput"
                       type="url"
-                      {...register('image')}
                       placeholder="https://example.com/image.jpg"
-                      disabled={isLoading || isSubmitting}
+                      disabled={disabled}
+                      {...register('image')}
                     />
-                    {errors.image && <span className="formError">{errors.image.message}</span>}
-                  </label>
+                  </FormField>
 
-                  <label className="formField formFieldWide">
-                    <span className="formLabel">Summary</span>
+                  <FormField label="Summary" error={errors.summary?.message} className="formFieldWide">
                     <textarea
                       className="formTextarea"
                       rows={4}
-                      {...register('summary')}
                       placeholder="Short description"
-                      disabled={isLoading || isSubmitting}
+                      disabled={disabled}
+                      {...register('summary')}
                     />
-                    {errors.summary && <span className="formError">{errors.summary.message}</span>}
-                  </label>
+                  </FormField>
                 </div>
 
                 {submitError && (
                   <p className="shopStatus shopStatusError">{submitErrorMessage}</p>
                 )}
 
-                <div className="formActions">
-                  <button
-                    type="button"
-                    className="secondaryButton"
-                    onClick={onCancel}
-                    disabled={isSubmitting}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="primaryButton"
-                    disabled={isLoading || isSubmitting || submitDisabled}
-                  >
-                    {isSubmitting ? 'Saving...' : submitLabel}
-                  </button>
-                </div>
+                <FormActions
+                  onCancel={onCancel}
+                  isSubmitting={isSubmitting}
+                  isLoading={isLoading}
+                  submitDisabled={submitDisabled}
+                  submitLabel={submitLabel}
+                />
               </form>
             )}
           </div>
