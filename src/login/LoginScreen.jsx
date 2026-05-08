@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { loginUser } from '../api/authApi.js'
+import { useLoginMutation } from '../store/authApi.js'
 import FormField from '../component/FormField.jsx'
 
 export default function LoginScreen() {
   const navigate = useNavigate()
+  const [login] = useLoginMutation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -15,13 +16,14 @@ export default function LoginScreen() {
     setError(null)
     setIsLoading(true)
     try {
-      const user = await loginUser(username, password)
+      const user = await login({ username, password }).unwrap()
       localStorage.setItem('auth_user', JSON.stringify(user))
       navigate('/')
     } catch (err) {
-      if (err.code === 'USER_NOT_FOUND') {
+      const code = err?.code ?? err?.data?.code
+      if (code === 'USER_NOT_FOUND') {
         setError('No user found.')
-      } else if (err.code === 'WRONG_PASSWORD') {
+      } else if (code === 'WRONG_PASSWORD') {
         setError('Incorrect password.')
       } else {
         setError('Something went wrong. Please try again.')

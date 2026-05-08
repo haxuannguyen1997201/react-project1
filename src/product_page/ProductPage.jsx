@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useProducts } from '../context/useProducts.js'
+import { useGetProductsQuery, useDeleteProductMutation } from '../store/productsApi.js'
 import '../App.css'
 import FilterView from '../component/FilterView.jsx'
 import ProductTable from '../component/ProductTable.jsx'
@@ -20,7 +20,9 @@ function toShopProduct(apiProduct) {
 
 export default function ProductPage() {
   const navigate = useNavigate()
-  const { rawData, isLoading, error, deleteError, deletingIds, onConfirmDelete } = useProducts()
+  const { data: rawData = [], isLoading, error } = useGetProductsQuery()
+  const [deleteProduct, { error: deleteError }] = useDeleteProductMutation()
+  const [deletingIds, setDeletingIds] = useState(() => new Set())
 
   const currentUser = useMemo(() => {
     try { return JSON.parse(localStorage.getItem('auth_user')) } catch { return null }
@@ -30,6 +32,22 @@ export default function ProductPage() {
     localStorage.removeItem('auth_user')
     navigate('/login')
   }
+
+  const onConfirmDelete = useCallback(async (product) => {
+    const id = String(product?.id ?? '')
+    if (id.length === 0) return
+
+    const name = String(product?.name ?? '').trim()
+    const confirmed = window.confirm(name.length > 0 ? `Delete "${name}"?` : 'Delete this product?')
+    if (!confirmed) return
+
+    setDeletingIds((prev) => { const next = new Set(prev); next.add(id); return next })
+    try {
+      await deleteProduct(id).unwrap()
+    } finally {
+      setDeletingIds((prev) => { const next = new Set(prev); next.delete(id); return next })
+    }
+  }, [deleteProduct])
 
   const [search, setSearch] = useState('')
   const [selectedColors, setSelectedColors] = useState(() => new Set())

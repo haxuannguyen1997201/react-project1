@@ -2,25 +2,25 @@ import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, useParams } from 'react-router-dom'
-import { fetchProduct, updateProduct } from '../api/productsApi.js'
+import { useGetProductQuery, useUpdateProductMutation } from '../store/productsApi.js'
 import {
   apiProductToFormValues,
   createDefaultProductFormValues,
   formValuesToApiPayload,
   productFormSchema,
 } from '../api/productFormModel.js'
-import { useProducts } from '../context/useProducts.js'
 import ProductForm from '../component/ProductForm.jsx'
 
 export default function ProductDetailScreen() {
   const navigate = useNavigate()
   const params = useParams()
   const productId = String(params.productId ?? '')
-  const { reloadProducts } = useProducts()
 
-  const [loadError, setLoadError] = useState(null)
+  const { data: product, isLoading, error: loadError } = useGetProductQuery(productId, {
+    skip: productId.length === 0,
+  })
+  const [updateProduct] = useUpdateProductMutation()
   const [submitError, setSubmitError] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
 
   const defaultValues = useMemo(() => createDefaultProductFormValues(), [])
 
@@ -36,38 +36,16 @@ export default function ProductDetailScreen() {
   })
 
   useEffect(() => {
-    const controller = new AbortController()
-
-    async function load() {
-      if (productId.length === 0) {
-        setLoadError(new Error('Missing product id'))
-        setIsLoading(false)
-        return
-      }
-
-      try {
-        setIsLoading(true)
-        setLoadError(null)
-
-        const json = await fetchProduct(productId, { signal: controller.signal })
-        reset(apiProductToFormValues(json))
-      } catch (err) {
-        if (err?.name !== 'AbortError') setLoadError(err)
-      } finally {
-        setIsLoading(false)
-      }
+    if (product) {
+      reset(apiProductToFormValues(product))
     }
-
-    load()
-    return () => controller.abort()
-  }, [productId, reset])
+  }, [product, reset])
 
   async function onSubmit(values) {
     setSubmitError(null)
 
     try {
-      await updateProduct(productId, formValuesToApiPayload(values))
-      await reloadProducts()
+      await updateProduct({ productId, payload: formValuesToApiPayload(values) }).unwrap()
       navigate('/')
     } catch (err) {
       setSubmitError(err)

@@ -1,19 +1,18 @@
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createProduct } from '../api/productsApi.js'
 import { useNavigate } from 'react-router-dom'
+import { useCreateProductMutation } from '../store/productsApi.js'
 import {
   createDefaultProductFormValues,
   formValuesToApiPayload,
   productFormSchema,
 } from '../api/productFormModel.js'
-import { useProducts } from '../context/useProducts.js'
 import ProductForm from '../component/ProductForm.jsx'
 
 export default function AddProductScreen() {
   const navigate = useNavigate()
-  const { reloadProducts } = useProducts()
+  const [createProduct] = useCreateProductMutation()
   const [submitError, setSubmitError] = useState(null)
 
   const defaultValues = useMemo(
@@ -35,8 +34,7 @@ export default function AddProductScreen() {
     setSubmitError(null)
 
     try {
-      await createProduct(formValuesToApiPayload(values))
-      await reloadProducts()
+      await createProduct(formValuesToApiPayload(values)).unwrap()
       navigate('/')
     } catch (err) {
       setSubmitError(err)

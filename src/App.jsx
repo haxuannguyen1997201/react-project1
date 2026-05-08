@@ -4,7 +4,6 @@ import ProductPage from './product_page/ProductPage.jsx'
 import ProductDetailScreen from './detail/ProductDetailScreen.jsx'
 import AddProductScreen from './add/AddProductScreen.jsx'
 import LoginScreen from './login/LoginScreen.jsx'
-import { ProductsProvider } from './context/ProductsContext.jsx'
 
 function isAuthenticated() {
   try {
@@ -34,14 +33,12 @@ function App() {
           path="/*"
           element={
             <RequireAuth>
-              <ProductsProvider>
-                <Routes>
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                  <Route path="/" element={<ProductPage />} />
-                  <Route path="/add" element={<AddProductScreen />} />
-                  <Route path="/detail/:productId" element={<ProductDetailScreen />} />
-                </Routes>
-              </ProductsProvider>
+              <Routes>
+                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="/" element={<ProductPage />} />
+                <Route path="/add" element={<AddProductScreen />} />
+                <Route path="/detail/:productId" element={<ProductDetailScreen />} />
+              </Routes>
             </RequireAuth>
           }
         />
